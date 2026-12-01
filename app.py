@@ -72,7 +72,7 @@ st.markdown("""
     </style>
 """, unsafe_allow_html=True)
 
-# ==================== SERIES, VOLUME, GST, STATES & VEHICLE CONFIG ====================
+# ==================== SERIES, VOLUME, GST, STATES, TALUK/DISTRICT & VEHICLE CONFIG ====================
 SERIES_PREFIX = "SIK"
 SERIES_START = 62594001
 SERIES_END = 62594100
@@ -124,6 +124,240 @@ INDIAN_STATES_AND_UTS = [
     "Lakshadweep",
     "Puducherry",
     "Inter-State",
+]
+
+KARNATAKA_TALUKS_DISTRICTS = [
+    "Hoskote/Bangalore Rural",
+    "Devanahalli/Bangalore Rural",
+    "Doddaballapur/Bangalore Rural",
+    "Nelamangala/Bangalore Rural",
+    "Bengaluru North/Bengaluru Urban",
+    "Bengaluru South/Bengaluru Urban",
+    "Bengaluru East/Bengaluru Urban",
+    "Anekal/Bengaluru Urban",
+    "Yelahanka/Bengaluru Urban",
+    "Kolar/Kolar",
+    "Bangarapet/Kolar",
+    "Malur/Kolar",
+    "Mulbagal/Kolar",
+    "Srinivasapura/Kolar",
+    "KGF/Kolar",
+    "Chikkaballapur/Chikkaballapur",
+    "Bagepalli/Chikkaballapur",
+    "Chintamani/Chikkaballapur",
+    "Gauribidanur/Chikkaballapur",
+    "Gudibanda/Chikkaballapur",
+    "Sidlaghatta/Chikkaballapur",
+    "Cheluru/Chikkaballapur",
+    "Manchenahalli/Chikkaballapur",
+    "Bagalkote/Bagalkote",
+    "Badami/Bagalkote",
+    "Bilagi/Bagalkote",
+    "Hunagunda/Bagalkote",
+    "Ilkal/Bagalkote",
+    "Jamakhandi/Bagalkote",
+    "Mudhol/Bagalkote",
+    "Rabkavi Banhatti/Bagalkote",
+    "Guledgudda/Bagalkote",
+    "Ballari/Ballari",
+    "Kampli/Ballari",
+    "Kurugodu/Ballari",
+    "Sanduru/Ballari",
+    "Siruguppa/Ballari",
+    "Belagavi/Belagavi",
+    "Athani/Belagavi",
+    "Bailhongal/Belagavi",
+    "Chikkodi/Belagavi",
+    "Gokak/Belagavi",
+    "Hukkeri/Belagavi",
+    "Khanapura/Belagavi",
+    "Kitturu/Belagavi",
+    "Mudalgi/Belagavi",
+    "Nippani/Belagavi",
+    "Raybaga/Belagavi",
+    "Savadatti/Belagavi",
+    "Kagawada/Belagavi",
+    "Bidar/Bidar",
+    "Aurad/Bidar",
+    "Basavakalyana/Bidar",
+    "Bhalki/Bidar",
+    "Chitgoppa/Bidar",
+    "Hulsuru/Bidar",
+    "Humnabad/Bidar",
+    "Kamalanagara/Bidar",
+    "Chamarajanagara/Chamarajanagara",
+    "Gundlupete/Chamarajanagara",
+    "Hanuru/Chamarajanagara",
+    "Kollegala/Chamarajanagara",
+    "Yelanduru/Chamarajanagara",
+    "Chikkamagaluru/Chikkamagaluru",
+    "Ajjampura/Chikkamagaluru",
+    "Kaduru/Chikkamagaluru",
+    "Kalasa/Chikkamagaluru",
+    "Koppa/Chikkamagaluru",
+    "Mudigere/Chikkamagaluru",
+    "Narasimharajapura/Chikkamagaluru",
+    "Sringeri/Chikkamagaluru",
+    "Tarikere/Chikkamagaluru",
+    "Chitradurga/Chitradurga",
+    "Challakere/Chitradurga",
+    "Hiriyur/Chitradurga",
+    "Holalkere/Chitradurga",
+    "Hosadurga/Chitradurga",
+    "Molakalmuru/Chitradurga",
+    "Mangaluru/Dakshina Kannada",
+    "Bantwala/Dakshina Kannada",
+    "Belthangady/Dakshina Kannada",
+    "Kadaba/Dakshina Kannada",
+    "Moodbidri/Dakshina Kannada",
+    "Mulki/Dakshina Kannada",
+    "Putturu/Dakshina Kannada",
+    "Sulya/Dakshina Kannada",
+    "Ullal/Dakshina Kannada",
+    "Davanagere/Davanagere",
+    "Channagiri/Davanagere",
+    "Harihara/Davanagere",
+    "Honnali/Davanagere",
+    "Jagaluru/Davanagere",
+    "Nyamathi/Davanagere",
+    "Dharwad/Dharwad",
+    "Hubballi Urban/Dharwad",
+    "Hubballi Rural/Dharwad",
+    "Alnavara/Dharwad",
+    "Annigeri/Dharwad",
+    "Kalghatgi/Dharwad",
+    "Kundagolu/Dharwad",
+    "Navalgunda/Dharwad",
+    "Gadag/Gadag",
+    "Gajendragada/Gadag",
+    "Lakshmeshwara/Gadag",
+    "Mundaragi/Gadag",
+    "Naragunda/Gadag",
+    "Rona/Gadag",
+    "Shirahatti/Gadag",
+    "Hassan/Hassan",
+    "Aluru/Hassan",
+    "Arakalagudu/Hassan",
+    "Arasikere/Hassan",
+    "Beluru/Hassan",
+    "Channarayapattana/Hassan",
+    "Holenarsipura/Hassan",
+    "Sakleshpura/Hassan",
+    "Haveri/Haveri",
+    "Byadgi/Haveri",
+    "Hangala/Haveri",
+    "Hirekeruru/Haveri",
+    "Ranibennur/Haveri",
+    "Rattihalli/Haveri",
+    "Savanuru/Haveri",
+    "Shiggavi/Haveri",
+    "Kalaburagi/Kalaburagi",
+    "Afzalpura/Kalaburagi",
+    "Alanda/Kalaburagi",
+    "Chincholi/Kalaburagi",
+    "Chitapura/Kalaburagi",
+    "Jevargi/Kalaburagi",
+    "Kalgi/Kalaburagi",
+    "Kamalapura/Kalaburagi",
+    "Sedam/Kalaburagi",
+    "Shahabad/Kalaburagi",
+    "Yedrami/Kalaburagi",
+    "Madikeri/Kodagu",
+    "Somwarpet/Kodagu",
+    "Virajpet/Kodagu",
+    "Koppal/Koppal",
+    "Gangavathi/Koppal",
+    "Kanakagiri/Koppal",
+    "Karatagi/Koppal",
+    "Kukanuru/Koppal",
+    "Kushtagi/Koppal",
+    "Yelaburga/Koppal",
+    "Mandya/Mandya",
+    "Krishnarajapet/Mandya",
+    "Maddur/Mandya",
+    "Malavalli/Mandya",
+    "Nagamangala/Mandya",
+    "Pandavapura/Mandya",
+    "Srirangapatna/Mandya",
+    "Mysuru/Mysuru",
+    "Heggadadevanakote/Mysuru",
+    "Hunsur/Mysuru",
+    "Krishnarajanagara/Mysuru",
+    "Nanjangud/Mysuru",
+    "Periyapatna/Mysuru",
+    "Saragur/Mysuru",
+    "T. Narasipura/Mysuru",
+    "Raichur/Raichur",
+    "Devadurga/Raichur",
+    "Lingasugur/Raichur",
+    "Manvi/Raichur",
+    "Maski/Raichur",
+    "Sindhanur/Raichur",
+    "Sirwar/Raichur",
+    "Ramanagara/Ramanagara",
+    "Channapatna/Ramanagara",
+    "Kanakapura/Ramanagara",
+    "Magadi/Ramanagara",
+    "Shivamogga/Shivamogga",
+    "Bhadravati/Shivamogga",
+    "Hosanagara/Shivamogga",
+    "Sagara/Shivamogga",
+    "Shikaripura/Shivamogga",
+    "Soraba/Shivamogga",
+    "Thirthahalli/Shivamogga",
+    "Tumakuru/Tumakuru",
+    "Chiknayakanahalli/Tumakuru",
+    "Gubbi/Tumakuru",
+    "Koratagere/Tumakuru",
+    "Kunigal/Tumakuru",
+    "Madhugiri/Tumakuru",
+    "Pavagada/Tumakuru",
+    "Sira/Tumakuru",
+    "Tiptur/Tumakuru",
+    "Turuvekere/Tumakuru",
+    "Udupi/Udupi",
+    "Brahmavara/Udupi",
+    "Byndoor/Udupi",
+    "Hebri/Udupi",
+    "Kapu/Udupi",
+    "Karkala/Udupi",
+    "Kundapura/Udupi",
+    "Karwar/Uttara Kannada",
+    "Ankola/Uttara Kannada",
+    "Bhatkal/Uttara Kannada",
+    "Dandeli/Uttara Kannada",
+    "Haliyal/Uttara Kannada",
+    "Honnavara/Uttara Kannada",
+    "Joida/Uttara Kannada",
+    "Kumta/Uttara Kannada",
+    "Mundgod/Uttara Kannada",
+    "Siddapura/Uttara Kannada",
+    "Sirsi/Uttara Kannada",
+    "Yellapura/Uttara Kannada",
+    "Vijayapura/Vijayapura",
+    "Babaleshwar/Vijayapura",
+    "Basavana Bagewadi/Vijayapura",
+    "Chadachan/Vijayapura",
+    "Devara Hipparagi/Vijayapura",
+    "Indi/Vijayapura",
+    "Kolhar/Vijayapura",
+    "Muddebihal/Vijayapura",
+    "Nidagundi/Vijayapura",
+    "Sindagi/Vijayapura",
+    "Talikoti/Vijayapura",
+    "Tikota/Vijayapura",
+    "Vijayanagara/Vijayanagara",
+    "Harapanahalli/Vijayanagara",
+    "Hoovina Hadagalli/Vijayanagara",
+    "Hagaribommanahalli/Vijayanagara",
+    "Kudligi/Vijayanagara",
+    "Kotturu/Vijayanagara",
+    "Yadgir/Yadgir",
+    "Gurmitkal/Yadgir",
+    "Shahapur/Yadgir",
+    "Surapura/Yadgir",
+    "Vadagera/Yadgir",
+    "Hunasagi/Yadgir",
 ]
 
 RAW_VEHICLES = [
@@ -252,7 +486,6 @@ def save_vehicle_schedule_data(configs: list):
             "minute": cfg["minute"],
             "ampm": cfg["ampm"],
             "duration_label": cfg["duration_label"],
-            "use_ten": bool(cfg.get("use_ten", False)),
         }
     st.session_state["vehicle_schedule_data"] = mapping
     try:
@@ -421,72 +654,26 @@ with top_c2:
 
 saved_veh_map = load_vehicle_schedule_data()
 
-# Selection box outside form so count/all/clear buttons update it immediately
+# Vehicle selection box with Select All & Clear placed right below it
 st.markdown("---")
-st.subheader("Select Vehicles to Generate (Starts Empty — Click to Pick Specific Vehicles or Count 1–11)")
-sel_col1, sel_col2, sel_col3, sel_col4 = st.columns([3.5, 1.2, 1.0, 1.0])
-with sel_col1:
-    chosen_vehicles = st.multiselect(
-        "Select Vehicle Numbers to Generate",
-        options=VEHICLE_OPTIONS,
-        default=st.session_state["selected_vehicles_to_gen"],
-        placeholder="Empty — click to select vehicles (e.g. 5, 6, 11, or any specific ones)...",
-        key="vehicle_multiselect_widget"
-    )
-    st.session_state["selected_vehicles_to_gen"] = chosen_vehicles
-with sel_col2:
-    pick_count_n = st.selectbox(
-        "Count (1–11)",
-        list(range(1, len(VEHICLE_OPTIONS) + 1)),
-        index=len(VEHICLE_OPTIONS) - 1,
-        key="quick_pick_count_n"
-    )
-with sel_col3:
-    st.write("")
-    st.write("")
-    if st.button(f"Pick {pick_count_n}", use_container_width=True):
-        st.session_state["selected_vehicles_to_gen"] = list(VEHICLE_OPTIONS[:pick_count_n])
+st.subheader("Select Vehicles to Generate")
+chosen_vehicles = st.multiselect(
+    "Vehicle Numbers",
+    options=VEHICLE_OPTIONS,
+    default=st.session_state["selected_vehicles_to_gen"],
+    placeholder="Click to select vehicle numbers...",
+    key="vehicle_multiselect_widget"
+)
+st.session_state["selected_vehicles_to_gen"] = chosen_vehicles
+
+act_col1, act_col2, _ = st.columns([1.2, 1.2, 4.6])
+with act_col1:
+    if st.button("Select All", use_container_width=True):
+        st.session_state["selected_vehicles_to_gen"] = list(VEHICLE_OPTIONS)
         st.rerun()
-with sel_col4:
-    st.write("")
-    st.write("")
+with act_col2:
     if st.button("Clear", use_container_width=True):
         st.session_state["selected_vehicles_to_gen"] = []
-        st.rerun()
-
-# Bulk check/uncheck buttons for all '10' tick boxes
-st.markdown("---")
-st.subheader("2. Vehicle-Wise Time, Duration & '10' Tick Box Setup (All 11 Vehicles)")
-ten_btn_col1, ten_btn_col2, _ = st.columns([1.4, 1.4, 4.2])
-with ten_btn_col1:
-    if st.button("☑️ Tick All '10' Boxes", use_container_width=True):
-        for idx, veh_label in enumerate(VEHICLE_OPTIONS):
-            st.session_state[f"veh_ten_chk_{idx}"] = True
-            updated_map = load_vehicle_schedule_data()
-            entry = dict(updated_map.get(veh_label, {}))
-            entry["use_ten"] = True
-            updated_map[veh_label] = entry
-            st.session_state["vehicle_schedule_data"] = updated_map
-            try:
-                with open(VEHICLE_DATA_FILE, "w", encoding="utf-8") as f:
-                    json.dump(updated_map, f, indent=2)
-            except Exception:
-                pass
-        st.rerun()
-with ten_btn_col2:
-    if st.button("⬜ Untick All '10' Boxes", use_container_width=True):
-        for idx, veh_label in enumerate(VEHICLE_OPTIONS):
-            st.session_state[f"veh_ten_chk_{idx}"] = False
-            updated_map = load_vehicle_schedule_data()
-            entry = dict(updated_map.get(veh_label, {}))
-            entry["use_ten"] = False
-            updated_map[veh_label] = entry
-            st.session_state["vehicle_schedule_data"] = updated_map
-            try:
-                with open(VEHICLE_DATA_FILE, "w", encoding="utf-8") as f:
-                    json.dump(updated_map, f, indent=2)
-            except Exception:
-                pass
         st.rerun()
 
 with st.form("batch_permit_form"):
@@ -507,7 +694,7 @@ with st.form("batch_permit_form"):
             gst_no = gst_choice
 
         type_of_land = select_with_other("Type of Land", ["Revenue", "Patta Land", "Forest"], "Revenue")
-        taluk_district = select_with_other("Taluk/District", ["Hoskote/Bangalore Rural", "Bangalore Urban", "Devanahalli"], "Hoskote/Bangalore Rural")
+        taluk_district = select_with_other("Taluk/District", KARNATAKA_TALUKS_DISTRICTS, "Hoskote/Bangalore Rural")
         loading_place = select_with_other("Loading Place", ["Gullahalli"], "Gullahalli")
 
         qty_num = st.number_input("Quantity Number", value=36.0, step=0.01)
@@ -555,7 +742,7 @@ with st.form("batch_permit_form"):
         copy_type = "Leaseholder Copy"
 
     st.markdown("---")
-    st.subheader("Vehicle Schedule Rows")
+    st.subheader("2. Vehicle-Wise Time & Duration Setup (All 11 Vehicles)")
 
     vehicle_configs = []
     for idx, veh_label in enumerate(VEHICLE_OPTIONS):
@@ -568,9 +755,8 @@ with st.form("batch_permit_form"):
         def_ap_idx = ["AM", "PM"].index(def_ap) if def_ap in ["AM", "PM"] else 0
         def_dur = v_saved.get("duration_label", DURATION_OPTIONS[DEFAULT_DURATION_IDX])
         def_dur_idx = DURATION_OPTIONS.index(def_dur) if def_dur in DURATION_OPTIONS else DEFAULT_DURATION_IDX
-        def_use_ten = bool(v_saved.get("use_ten", False))
 
-        vc1, vc2, vc3, vc4, vc5, vc6 = st.columns([2.2, 0.9, 0.9, 1.0, 1.7, 0.9])
+        vc1, vc2, vc3, vc4, vc5 = st.columns([2.2, 1.0, 1.0, 1.0, 1.8])
         with vc1:
             st.markdown(f"<div class='vehicle-badge'>#{idx + 1} &nbsp; {veh_label}</div>", unsafe_allow_html=True)
         with vc2:
@@ -581,10 +767,6 @@ with st.form("batch_permit_form"):
             v_ampm = st.selectbox("AM/PM", ["AM", "PM"], index=def_ap_idx, key=f"veh_ap_{idx}")
         with vc5:
             v_dur = st.selectbox("Validity Duration", DURATION_OPTIONS, index=def_dur_idx, key=f"veh_dur_{idx}")
-        with vc6:
-            st.write("")
-            st.write("")
-            v_use_ten = st.checkbox("10", value=def_use_ten, key=f"veh_ten_chk_{idx}")
 
         vehicle_configs.append({
             "vehicle_no": veh_label,
@@ -592,7 +774,6 @@ with st.form("batch_permit_form"):
             "minute": v_min,
             "ampm": v_ampm,
             "duration_label": v_dur,
-            "use_ten": v_use_ten,
         })
 
     submitted = st.form_submit_button("Generate & Save Selected Slips", use_container_width=True)
@@ -602,7 +783,7 @@ if submitted:
 
     active_selection = st.session_state.get("selected_vehicles_to_gen", [])
     if not active_selection:
-        st.warning("Selection box is empty. Please select the vehicle(s) you want (or pick a count like 5, 6, or 11) before generating.")
+        st.warning("Selection box is empty. Please select vehicle(s) or click 'Select All' before generating.")
         st.stop()
 
     # Preserve canonical order from VEHICLE_OPTIONS
@@ -652,12 +833,8 @@ if submitted:
             start_hour = cfg["hour"]
             start_min = cfg["minute"]
             start_ampm = cfg["ampm"]
-            selected_duration_label = "10" if cfg.get("use_ten") else cfg["duration_label"]
-            selected_total_minutes = (
-                10
-                if cfg.get("use_ten")
-                else TOTAL_MINUTES_LIST[DURATION_OPTIONS.index(cfg["duration_label"])]
-            )
+            selected_duration_label = cfg["duration_label"]
+            selected_total_minutes = TOTAL_MINUTES_LIST[DURATION_OPTIONS.index(selected_duration_label)]
 
             h_24 = start_hour
             if start_ampm == "PM" and start_hour != 12:
