@@ -940,8 +940,9 @@ saved_veh_map = load_vehicle_schedule_data()
 st.markdown("---")
 st.subheader("2. Vehicle-Wise Time, Duration & Tick Setup (All 11 Vehicles)")
 
-tick_col1, tick_col2, _ = st.columns([1.3, 1.3, 4.4])
+tick_col1, tick_col2, dur_col1, dur_col2, _ = st.columns([1.1, 1.1, 2.0, 1.3, 1.5])
 with tick_col1:
+    st.write("")
     if st.button("☑️ Tick All", use_container_width=True):
         updated_map = load_vehicle_schedule_data()
         for idx, veh_label in enumerate(VEHICLE_OPTIONS):
@@ -957,6 +958,7 @@ with tick_col1:
             pass
         st.rerun()
 with tick_col2:
+    st.write("")
     if st.button("⬜ Untick All", use_container_width=True):
         updated_map = load_vehicle_schedule_data()
         for idx, veh_label in enumerate(VEHICLE_OPTIONS):
@@ -964,6 +966,26 @@ with tick_col2:
             entry = dict(updated_map.get(veh_label, {}))
             entry["ticked"] = False
             updated_map[veh_label] = entry
+        st.session_state["vehicle_schedule_data"] = updated_map
+        try:
+            with open(VEHICLE_DATA_FILE, "w", encoding="utf-8") as f:
+                json.dump(updated_map, f, indent=2)
+        except Exception:
+            pass
+        st.rerun()
+with dur_col1:
+    bulk_duration = st.selectbox("Bulk Duration", DURATION_OPTIONS, index=DEFAULT_DURATION_IDX, key="bulk_duration_select")
+with dur_col2:
+    st.write("")
+    if st.button("Apply Duration", use_container_width=True):
+        target_set = set(st.session_state.get("selected_vehicles_to_gen", []))
+        updated_map = load_vehicle_schedule_data()
+        for idx, veh_label in enumerate(VEHICLE_OPTIONS):
+            if not target_set or veh_label in target_set:
+                st.session_state[f"veh_dur_{idx}"] = bulk_duration
+                entry = dict(updated_map.get(veh_label, {}))
+                entry["duration_label"] = bulk_duration
+                updated_map[veh_label] = entry
         st.session_state["vehicle_schedule_data"] = updated_map
         try:
             with open(VEHICLE_DATA_FILE, "w", encoding="utf-8") as f:
