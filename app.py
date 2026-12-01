@@ -10,24 +10,153 @@ import os
 
 st.set_page_config(page_title="A5 Permit Generator - Trail & Error", layout="wide")
 
-# ==================== PROFESSIONAL UI & STYLING ====================
+# ==================== FULL DARK THEME & HIGH-CONTRAST TEXT STYLING ====================
 st.markdown("""
     <style>
-    .stApp {
-        background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
-        color: #f8fafc;
+    /* Main app dark canvas */
+    .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {
+        background: linear-gradient(135deg, #090d16 0%, #111827 50%, #090d16 100%) !important;
+        color: #f1f5f9 !important;
     }
-    /* Labels in bright cyan-blue against dark background */
-    .stTextInput label, .stSelectbox label, .stMultiSelect label, .stCheckbox label, .stDateInput label, .stTextArea label, .stNumberInput label, div[data-testid="stForm"] label {
+
+    /* All field labels and headings */
+    .stTextInput label,
+    .stSelectbox label,
+    .stMultiSelect label,
+    .stCheckbox label,
+    .stDateInput label,
+    .stTextArea label,
+    .stNumberInput label,
+    div[data-testid="stForm"] label,
+    p, span, div {
+        color: #e2e8f0;
+    }
+    .stTextInput label,
+    .stSelectbox label,
+    .stMultiSelect label,
+    .stCheckbox label,
+    .stDateInput label,
+    .stTextArea label,
+    .stNumberInput label,
+    div[data-testid="stForm"] label {
         color: #38bdf8 !important;
         font-weight: 700 !important;
         font-size: 0.96rem !important;
     }
-    /* Black text inside all input boxes, text areas, and dropdowns */
-    input, textarea, div[data-baseweb="select"] > div {
-        color: #000000 !important;
-        background-color: #ffffff !important;
+
+    /* Dark text inputs, number inputs, date inputs, and text areas */
+    input,
+    textarea,
+    [data-testid="stTextInput"] input,
+    [data-testid="stNumberInput"] input,
+    [data-testid="stDateInput"] input,
+    [data-testid="stTextArea"] textarea {
+        background-color: #162032 !important;
+        color: #f8fafc !important;
+        border: 1px solid #334155 !important;
+        border-radius: 6px !important;
     }
+    input:focus,
+    textarea:focus,
+    [data-testid="stTextInput"] input:focus,
+    [data-testid="stNumberInput"] input:focus,
+    [data-testid="stDateInput"] input:focus,
+    [data-testid="stTextArea"] textarea:focus {
+        border-color: #38bdf8 !important;
+        box-shadow: 0 0 0 1px #38bdf8 !important;
+    }
+    input:disabled,
+    textarea:disabled {
+        background-color: #0f172a !important;
+        color: #94a3b8 !important;
+        border-color: #1e293b !important;
+    }
+
+    /* Selectbox & Multiselect control boxes */
+    [data-testid="stSelectbox"] > div > div,
+    [data-testid="stMultiSelect"] > div > div,
+    div[data-baseweb="select"] > div,
+    div[data-baseweb="select"] > div > div {
+        background-color: #162032 !important;
+        color: #f8fafc !important;
+        border-color: #334155 !important;
+        border-radius: 6px !important;
+    }
+    div[data-baseweb="select"] span,
+    div[data-baseweb="select"] input {
+        color: #f8fafc !important;
+        background-color: transparent !important;
+        border: none !important;
+    }
+
+    /* Selected multiselect chips/tags */
+    span[data-baseweb="tag"] {
+        background-color: #1e3a5f !important;
+        color: #e0f2fe !important;
+        border: 1px solid #38bdf8 !important;
+    }
+    span[data-baseweb="tag"] span {
+        color: #e0f2fe !important;
+    }
+    span[data-baseweb="tag"] svg {
+        fill: #bae6fd !important;
+    }
+
+    /* Dropdown menu popover & option list */
+    div[data-baseweb="popover"],
+    div[data-baseweb="popover"] > div,
+    ul[role="listbox"],
+    div[role="listbox"] {
+        background-color: #0f172a !important;
+        color: #f8fafc !important;
+        border: 1px solid #38bdf8 !important;
+        border-radius: 8px !important;
+    }
+    li[role="option"],
+    div[role="option"] {
+        background-color: #0f172a !important;
+        color: #e2e8f0 !important;
+    }
+    li[role="option"]:hover,
+    li[role="option"][aria-selected="true"],
+    div[role="option"]:hover,
+    div[role="option"][aria-selected="true"] {
+        background-color: #1e293b !important;
+        color: #38bdf8 !important;
+    }
+
+    /* Tabs styling */
+    button[data-baseweb="tab"] {
+        background-color: #111827 !important;
+        color: #94a3b8 !important;
+        border-radius: 6px 6px 0 0 !important;
+        font-weight: 700 !important;
+    }
+    button[data-baseweb="tab"][aria-selected="true"] {
+        background-color: #162032 !important;
+        color: #38bdf8 !important;
+        border-bottom: 2px solid #38bdf8 !important;
+    }
+
+    /* Standard & primary buttons */
+    .stButton > button,
+    [data-testid="stFormSubmitButton"] > button,
+    [data-testid="stDownloadButton"] > button {
+        background-color: #162032 !important;
+        color: #f8fafc !important;
+        border: 1px solid #38bdf8 !important;
+        border-radius: 6px !important;
+        font-weight: 700 !important;
+    }
+    .stButton > button:hover,
+    [data-testid="stFormSubmitButton"] > button:hover,
+    [data-testid="stDownloadButton"] > button:hover {
+        background-color: #1e3a5f !important;
+        color: #7dd3fc !important;
+        border-color: #7dd3fc !important;
+    }
+
+    /* Custom containers */
     .splash-container {
         display: flex;
         flex-direction: column;
@@ -39,7 +168,7 @@ st.markdown("""
         font-size: 2.8rem;
         font-weight: 800;
         letter-spacing: 2px;
-        background: linear-gradient(90deg, #38bdf8, #818cf8);
+        background: linear-gradient(90deg, #38bdf8, #a5b4fc);
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
         text-align: center;
@@ -55,7 +184,7 @@ st.markdown("""
     }
     .welcome-banner {
         padding: 0.9rem 1.1rem;
-        background: rgba(56, 189, 248, 0.1);
+        background: rgba(56, 189, 248, 0.12);
         border-left: 4px solid #38bdf8;
         border-radius: 6px;
         margin-bottom: 1.2rem;
@@ -71,8 +200,8 @@ st.markdown("""
         margin-bottom: 0.4rem;
     }
     .vehicle-cell {
-        background: rgba(56, 189, 248, 0.14);
-        border: 1px solid rgba(56, 189, 248, 0.45);
+        background: rgba(30, 41, 59, 0.95);
+        border: 1px solid #38bdf8;
         border-radius: 6px;
         padding: 0.45rem 0.65rem;
         color: #f8fafc;
@@ -83,12 +212,12 @@ st.markdown("""
         text-overflow: ellipsis;
     }
     .summary-strip {
-        background: rgba(30, 41, 59, 0.85);
-        border: 1px solid rgba(56, 189, 248, 0.35);
+        background: #162032;
+        border: 1px solid #38bdf8;
         border-radius: 8px;
         padding: 0.75rem 1rem;
         margin: 0.75rem 0;
-        color: #e2e8f0;
+        color: #f1f5f9;
         font-size: 0.95rem;
     }
     </style>
