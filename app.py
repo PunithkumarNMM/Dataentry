@@ -509,4 +509,221 @@ with st.form("batch_permit_form"):
         v_start_date = st.date_input("Start Date (All Vehicles)", datetime.date(2026, 10, 10), min_value=datetime.date(2000, 1, 1))
         check_post = st.text_input("Check Post", "No Checkpost")
         crusher_unit = st.text_input("Crusher Unit", "-")
-        mobile_no = st.text_input("Mobile No", "9
+        mobile_no = st.text_input("Mobile No", "9876543210")
+        destination = st.text_area("Destination", "Hunnigere, Bengaluru, Bengaluru Urban, Karnataka, (KA) – 562130 93 Km")
+        copy_type = "Leaseholder Copy"
+
+    st.markdown("---")
+    st.subheader("2. Vehicle-Wise Time, Duration & '10' Box Setup (All 11 Vehicles)")
+
+    vehicle_configs = []
+    for idx, veh_label in enumerate(VEHICLE_OPTIONS):
+        v_saved = saved_veh_map.get(veh_label, {})
+        def_hr = v_saved.get("hour", 6)
+        def_hr_idx = HOURS_LIST.index(def_hr) if def_hr in HOURS_LIST else 6
+        def_min = v_saved.get("minute", "10")
+        def_min_idx = MINUTES_LIST.index(def_min) if def_min in MINUTES_LIST else 10
+        def_ap = v_saved.get("ampm", "AM")
+        def_ap_idx = ["AM", "PM"].index(def_ap) if def_ap in ["AM", "PM"] else 0
+        def_dur = v_saved.get("duration_label", DURATION_OPTIONS[DEFAULT_DURATION_IDX])
+        def_dur_idx = DURATION_OPTIONS.index(def_dur) if def_dur in DURATION_OPTIONS else DEFAULT_DURATION_IDX
+        def_ten = v_saved.get("ten_box", "-")
+        def_ten_idx = TEN_BOX_OPTIONS.index(def_ten) if def_ten in TEN_BOX_OPTIONS else 0
+
+        vc1, vc2, vc3, vc4, vc5, vc6 = st.columns([2.2, 0.9, 0.9, 1.0, 1.7, 0.9])
+        with vc1:
+            st.markdown(f"<div class='vehicle-badge'>#{idx + 1} &nbsp; {veh_label}</div>", unsafe_allow_html=True)
+        with vc2:
+            v_hour = st.selectbox("Hour", HOURS_LIST, index=def_hr_idx, key=f"veh_hr_{idx}")
+        with vc3:
+            v_min = st.selectbox("Minute", MINUTES_LIST, index=def_min_idx, key=f"veh_min_{idx}")
+        with vc4:
+            v_ampm = st.selectbox("AM/PM", ["AM", "PM"], index=def_ap_idx, key=f"veh_ap_{idx}")
+        with vc5:
+            v_dur = st.selectbox("Validity Duration", DURATION_OPTIONS, index=def_dur_idx, key=f"veh_dur_{idx}")
+        with vc6:
+            v_ten = st.selectbox("10 Box", TEN_BOX_OPTIONS, index=def_ten_idx, key=f"veh_ten_{idx}")
+
+        vehicle_configs.append({
+            "vehicle_no": veh_label,
+            "hour": v_hour,
+            "minute": v_min,
+            "ampm": v_ampm,
+            "duration_label": v_dur,
+            "ten_box": v_ten,
+        })
+
+    submitted = st.form_submit_button("Generate & Save Selected Slips", use_container_width=True)
+
+if submitted:
+    save_vehicle_schedule_data(vehicle_configs)
+
+    active_selection = st.session_state.get("selected_vehicles_to_gen", [])
+    if not active_selection:
+        st.warning("Selection box is empty. Please select at least 1 vehicle (or click 'Select All 11') before generating.")
+        st.stop()
+
+    # Preserve canonical order from VEHICLE_OPTIONS
+    selected_set = set(active_selection)
+    selected_vehicles = [cfg for cfg in vehicle_configs if cfg["vehicle_no"] in selected_set]
+    num_to_generate = len(selected_vehicles)
+
+    # Allocate barcodes
+    if is_series_barcode:
+        allocated_barcodes = get_next_n_unused_barcodes(num_to_generate)
+        if len(allocated_barcodes) < num_to_generate:
+            st.error(
+                f"Only {len(allocated_barcodes)} unused barcodes left in SIK62594001–SIK62594100, "
+                f"but you selected {num_to_generate} vehicles."
+            )
+            st.stop()
+    else:
+        base_code = manual_barcode.strip() or "CUSTOM"
+        allocated_barcodes = [base_code for _ in range(num_to_generate)]
+
+    # Allocate Sr Nos
+    if is_series_sr_no:
+        allocated_sr_nos = get_next_n_unused_sr_nos(num_to_generate)
+    else:
+        raw_sr = manual_sr_no.strip()
+        if raw_sr.isdigit():
+            start_int = int(raw_sr)
+            allocated_sr_nos = [str(start_int + i) for i in range(num_to_generate)]
+        else:
+            allocated_sr_nos = [raw_sr or "101" for _ in range(num_to_generate)]
+
+    # Persist used series numbers right away so progress is saved immediately
+    if is_series_barcode:
+        save_many_to_json_set(USED_BARCODES_FILE, "used_barcodes", allocated_barcodes)
+    if is_series_sr_no:
+        save_many_to_json_set(USED_SR_NO_FILE, "used_sr_nos", allocated_sr_nos)
+
+    raw_template_bytes = load_template_bytes("format.docx")
+    zip_buffer = BytesIO()
+    generated_summary = []
+
+    with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as zf:
+        for i, cfg in enumerate(selected_vehicles):
+            sr_no = allocated_sr_nos[i]
+            barcode = allocated_barcodes[i]
+            vehicle_no = cfg["vehicle_no"]
+            start_hour = cfg["hour"]
+            start_min = cfg["minute"]
+            start_ampm = cfg["ampm"]
+            selected_duration_label = "10" if cfg.get("ten_box") == "10" else cfg["duration_label"]
+            selected_total_minutes = (
+                10
+                if cfg.get("ten_box") == "10"
+                else TOTAL_MINUTES_LIST[DURATION_OPTIONS.index(cfg["duration_label"])]
+            )
+
+            h_24 = start_hour
+            if start_ampm == "PM" and start_hour != 12:
+                h_24 += 12
+            elif start_ampm == "AM" and start_hour == 12:
+                h_24 = 0
+
+            start_dt = datetime.datetime.combine(v_start_date, datetime.time(h_24, int(start_min)))
+            end_dt = start_dt + datetime.timedelta(minutes=selected_total_minutes)
+
+            start_date_str = v_start_date.strftime('%d/%m/%Y')
+            start_time_str = f"{start_hour}:{start_min} {start_ampm}"
+            start_date_time = f"{start_date_str} {start_time_str}"
+
+            end_date_str = end_dt.strftime('%d/%m/%Y')
+            end_hour_12 = end_dt.strftime('%I').lstrip('0') or "12"
+            end_min_str = end_dt.strftime('%M')
+            end_ampm_str = end_dt.strftime('%p')
+            end_time_str = f"{end_hour_12}:{end_min_str} {end_ampm_str}"
+
+            validity_str = f"{start_date_time} to {end_date_str} {end_time_str} ({selected_duration_label})"
+
+            doc = DocxTemplate(BytesIO(raw_template_bytes))
+
+            qr_data = (
+                f"Form AP No: {form_ap_no} / "
+                f"MDP No: {mdp_no} / "
+                f"Quantity: {quantity} / "
+                f"Date and Time: {validity_str} / "
+                f"Vehicle Number: {vehicle_no} / "
+                f"Buyer: {buyer} / "
+                f"Mineral and Grade: {mineral_grade} / "
+                f"Bar code: {barcode} / "
+                f"Destination: {destination}"
+            )
+
+            qr = qrcode.QRCode(box_size=4, border=1)
+            qr.add_data(qr_data)
+            qr.make(fit=True)
+            qr_img = qr.make_image(fill_color="black", back_color="white")
+
+            qr_io = BytesIO()
+            qr_img.save(qr_io, format="PNG")
+            qr_io.seek(0)
+
+            inline_qr = InlineImage(doc, qr_io, width=Inches(0.75))
+
+            context = {
+                "form_ap_no": form_ap_no,
+                "sr_no": sr_no,
+                "mdp_no": mdp_no,
+                "lease_no": lease_no,
+                "barcode": barcode,
+                "lease_name": lease_name,
+                "dsc_no": dsc_no,
+                "gst_no": gst_no,
+                "type_of_land": type_of_land,
+                "taluk_district": taluk_district,
+                "loading_place": loading_place,
+                "quantity": quantity,
+                "mdp_type": mdp_type,
+                "form_ap_purpose": form_ap_purpose,
+                "mineral_grade": mineral_grade,
+                "total_volume": total_volume.strip(),
+                "total_blocks": total_blocks,
+                "total_amount_paid": total_amount_paid,
+                "buyer": buyer,
+                "route": route.strip(),
+                "start_date_time": start_date_time,
+                "validity": validity_str,
+                "check_post": check_post,
+                "vehicle_no": vehicle_no,
+                "crusher_unit": crusher_unit,
+                "mobile_no": mobile_no,
+                "destination": destination,
+                "copy_type": copy_type,
+                "qr_code": inline_qr
+            }
+
+            doc.render(context)
+
+            doc_io = BytesIO()
+            doc.save(doc_io)
+            clean_veh = vehicle_no.split("/")[0].strip()
+            file_entry_name = f"Permit_{sr_no}_{clean_veh}_{barcode}.docx"
+            zf.writestr(file_entry_name, doc_io.getvalue())
+
+            generated_summary.append({
+                "Sr No": sr_no,
+                "Vehicle": vehicle_no,
+                "Barcode": barcode,
+                "Start Time": start_time_str,
+                "Duration": selected_duration_label,
+            })
+
+    zip_buffer.seek(0)
+    st.session_state["batch_zip_bytes"] = zip_buffer.getvalue()
+    st.session_state["batch_zip_name"] = f"Permits_Batch_{allocated_sr_nos[0]}_to_{allocated_sr_nos[-1]}.zip"
+    st.session_state["batch_summary"] = generated_summary
+
+if "batch_zip_bytes" in st.session_state:
+    st.success(f"Saved & Ready: **{len(st.session_state['batch_summary'])}** A5 Permit documents packed into a single ZIP file!")
+    st.table(st.session_state["batch_summary"])
+
+    st.download_button(
+        label="Download All Generated Slips (.ZIP)",
+        data=st.session_state["batch_zip_bytes"],
+        file_name=st.session_state["batch_zip_name"],
+        mime="application/zip",
+        use_container_width=True
+    )
