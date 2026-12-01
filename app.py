@@ -454,6 +454,41 @@ with sel_col4:
         st.session_state["selected_vehicles_to_gen"] = []
         st.rerun()
 
+# Bulk check/uncheck buttons for all '10' tick boxes
+st.markdown("---")
+st.subheader("2. Vehicle-Wise Time, Duration & '10' Tick Box Setup (All 11 Vehicles)")
+ten_btn_col1, ten_btn_col2, _ = st.columns([1.4, 1.4, 4.2])
+with ten_btn_col1:
+    if st.button("☑️ Tick All '10' Boxes", use_container_width=True):
+        for idx, veh_label in enumerate(VEHICLE_OPTIONS):
+            st.session_state[f"veh_ten_chk_{idx}"] = True
+            updated_map = load_vehicle_schedule_data()
+            entry = dict(updated_map.get(veh_label, {}))
+            entry["use_ten"] = True
+            updated_map[veh_label] = entry
+            st.session_state["vehicle_schedule_data"] = updated_map
+            try:
+                with open(VEHICLE_DATA_FILE, "w", encoding="utf-8") as f:
+                    json.dump(updated_map, f, indent=2)
+            except Exception:
+                pass
+        st.rerun()
+with ten_btn_col2:
+    if st.button("⬜ Untick All '10' Boxes", use_container_width=True):
+        for idx, veh_label in enumerate(VEHICLE_OPTIONS):
+            st.session_state[f"veh_ten_chk_{idx}"] = False
+            updated_map = load_vehicle_schedule_data()
+            entry = dict(updated_map.get(veh_label, {}))
+            entry["use_ten"] = False
+            updated_map[veh_label] = entry
+            st.session_state["vehicle_schedule_data"] = updated_map
+            try:
+                with open(VEHICLE_DATA_FILE, "w", encoding="utf-8") as f:
+                    json.dump(updated_map, f, indent=2)
+            except Exception:
+                pass
+        st.rerun()
+
 with st.form("batch_permit_form"):
     st.subheader("1. Common Permit Details (Applied to Generated Slips)")
     col1, col2 = st.columns(2)
@@ -520,7 +555,7 @@ with st.form("batch_permit_form"):
         copy_type = "Leaseholder Copy"
 
     st.markdown("---")
-    st.subheader("2. Vehicle-Wise Time, Duration & '10' Tick Box Setup (All 11 Vehicles)")
+    st.subheader("Vehicle Schedule Rows")
 
     vehicle_configs = []
     for idx, veh_label in enumerate(VEHICLE_OPTIONS):
