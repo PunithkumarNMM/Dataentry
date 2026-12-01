@@ -104,7 +104,6 @@ SR_NO_START = 101
 USED_SR_NO_FILE = "used_sr_nos.json"
 
 VEHICLE_DATA_FILE = "vehicle_schedule_data.json"
-PRESETS_FILE = "permit_presets.json"
 
 VOLUME_NUMBERS = [str(n) for n in range(30, 46)]
 GST_OPTIONS = ["29AAHCE2952R1ZV", "/"]
@@ -249,7 +248,7 @@ KARNATAKA_TALUKS_DISTRICTS = [
     "Alnavara/Dharwad",
     "Annigeri/Dharwad",
     "Kalghatgi/Dharwad",
-    "Kundagolu/Dakshina Kannada".replace("Dakshina Kannada", "Dharwad"),
+    "Kundagolu/Dharwad",
     "Navalgunda/Dharwad",
     "Gadag/Gadag",
     "Gajendragada/Gadag",
@@ -505,13 +504,6 @@ def get_next_n_unused_sr_nos(count: int) -> list:
         candidate += 1
     return result
 
-def set_already_used_count(used_count: int):
-    count = max(0, int(used_count))
-    bc_used = BARCODE_SERIES[:count]
-    sr_used = [str(SR_NO_START + i) for i in range(count)]
-    overwrite_json_set(USED_BARCODES_FILE, "used_barcodes", bc_used)
-    overwrite_json_set(USED_SR_NO_FILE, "used_sr_nos", sr_used)
-
 def load_vehicle_schedule_data() -> dict:
     data = {}
     if os.path.exists(VEHICLE_DATA_FILE):
@@ -541,27 +533,6 @@ def save_vehicle_schedule_data(configs: list):
     try:
         with open(VEHICLE_DATA_FILE, "w", encoding="utf-8") as f:
             json.dump(mapping, f, indent=2)
-    except Exception:
-        pass
-
-def load_presets() -> dict:
-    presets = {"Default Gullahalli -> Hunnigere": dict(DEFAULT_COMMON_FIELDS)}
-    if os.path.exists(PRESETS_FILE):
-        try:
-            with open(PRESETS_FILE, "r", encoding="utf-8") as f:
-                loaded = json.load(f)
-                if isinstance(loaded, dict) and loaded:
-                    presets.update(loaded)
-        except Exception:
-            pass
-    return presets
-
-def save_preset(name: str, fields_dict: dict):
-    presets = load_presets()
-    presets[name.strip()] = fields_dict
-    try:
-        with open(PRESETS_FILE, "w", encoding="utf-8") as f:
-            json.dump(presets, f, indent=2)
     except Exception:
         pass
 
@@ -651,13 +622,13 @@ elif st.session_state["auth_step"] == "login":
 st.markdown(f"""
     <div class='welcome-banner'>
         <h3 style='margin:0; color: #38bdf8;'>👋 Welcome, {st.session_state["operator_name"]}!</h3>
-        <p style='margin:0; color: #cbd5e1;'>Fast entry mode: grouped permit tabs, reusable presets, compact vehicle rows, and instant series tracking.</p>
+        <p style='margin:0; color: #cbd5e1;'>Series progress and vehicle schedule settings are saved automatically.</p>
     </div>
 """, unsafe_allow_html=True)
 
 st.title("A5 Mineral Dispatch Permit — Fast Data Entry")
 
-# Series status & sync control
+# Series status
 used_barcodes_set = load_used_barcodes()
 used_barcodes_count = len([c for c in BARCODE_SERIES if c in used_barcodes_set])
 remaining_barcodes_count = len(BARCODE_SERIES) - used_barcodes_count
@@ -665,41 +636,7 @@ next_sr_preview = get_next_n_unused_sr_nos(1)[0]
 next_bc_preview = get_next_n_unused_barcodes(1)
 next_bc_text = next_bc_preview[0] if next_bc_preview else "NONE LEFT"
 
-with st.expander("🔢 Series Sync & Backup (Set Already Generated Count / Export JSON)", expanded=False):
-    sc1, sc2, sc3 = st.columns([2, 1, 1])
-    with sc1:
-        already_done_count = st.number_input(
-            "Already Generated Count (e.g. enter 15 so next starts at #16)",
-            min_value=0,
-            max_value=len(BARCODE_SERIES),
-            value=used_barcodes_count,
-            step=1
-        )
-    with sc2:
-        st.write("")
-        st.write("")
-        if st.button("Set Used Count", use_container_width=True):
-            set_already_used_count(int(already_done_count))
-            st.success(f"Updated! Next will start from # {int(already_done_count) + 1}.")
-            st.rerun()
-    with sc3:
-        st.write("")
-        st.write("")
-        backup_payload = json.dumps({
-            "used_barcodes": sorted(load_used_barcodes()),
-            "used_sr_nos": sorted(str(x) for x in load_used_sr_nos()),
-            "vehicle_schedule_data": load_vehicle_schedule_data(),
-        }, indent=2)
-        st.download_button(
-            label="Export State (.json)",
-            data=backup_payload,
-            file_name="permit_series_and_vehicles_backup.json",
-            mime="application/json",
-            use_container_width=True
-        )
-
-# Top row: Barcode & Sr No Source + Saved Preset Loader
-top_c1, top_c2, top_c3 = st.columns([1.4, 1.4, 1.5])
+top_c1, top_c2 = st.columns(2)
 with top_c1:
     barcode_mode = st.selectbox(
         "Barcode Source",
@@ -725,47 +662,6 @@ with top_c2:
         manual_sr_no = ""
         is_series_sr_no = True
         st.caption(f"Next Sr No: **{next_sr_preview}**")
-
-with top_c3:
-    presets_map = load_presets()
-    preset_names = list(presets_map.keys())
-    selected_preset = st.selectbox("Quick Preset", preset_names, key="quick_preset_select")
-    p_col1, p_col2 = st.columns([1, 1])
-    with p_col1:
-        if st.button("Load Preset", use_container_width=True):
-            init_common_fields_state(presets_map[selected_preset])
-            st.rerun()
-    with p_col2:
-        new_preset_name = st.text_input("Save As", placeholder="Preset name...", label_visibility="collapsed")
-    if new_preset_name.strip() and st.button("Save Preset", use_container_width=True):
-        save_preset(new_preset_name, {
-            "form_ap_no": st.session_state.get("cf_form_ap_no", DEFAULT_COMMON_FIELDS["form_ap_no"]),
-            "mdp_no": st.session_state.get("cf_mdp_no", DEFAULT_COMMON_FIELDS["mdp_no"]),
-            "lease_no": st.session_state.get("cf_lease_no", DEFAULT_COMMON_FIELDS["lease_no"]),
-            "lease_name": st.session_state.get("cf_lease_name", DEFAULT_COMMON_FIELDS["lease_name"]),
-            "dsc_no": st.session_state.get("cf_dsc_no", DEFAULT_COMMON_FIELDS["dsc_no"]),
-            "gst_no": st.session_state.get("cf_gst_no", DEFAULT_COMMON_FIELDS["gst_no"]),
-            "type_of_land": st.session_state.get("cf_type_of_land", DEFAULT_COMMON_FIELDS["type_of_land"]),
-            "taluk_district": st.session_state.get("cf_taluk_district", DEFAULT_COMMON_FIELDS["taluk_district"]),
-            "loading_place": st.session_state.get("cf_loading_place", DEFAULT_COMMON_FIELDS["loading_place"]),
-            "qty_num": st.session_state.get("cf_qty_num", DEFAULT_COMMON_FIELDS["qty_num"]),
-            "qty_unit": st.session_state.get("cf_qty_unit", DEFAULT_COMMON_FIELDS["qty_unit"]),
-            "mdp_type": st.session_state.get("cf_mdp_type", DEFAULT_COMMON_FIELDS["mdp_type"]),
-            "form_ap_purpose": st.session_state.get("cf_form_ap_purpose", DEFAULT_COMMON_FIELDS["form_ap_purpose"]),
-            "mineral_grade": st.session_state.get("cf_mineral_grade", DEFAULT_COMMON_FIELDS["mineral_grade"]),
-            "total_volume": st.session_state.get("cf_total_volume", DEFAULT_COMMON_FIELDS["total_volume"]),
-            "total_blocks": st.session_state.get("cf_total_blocks", DEFAULT_COMMON_FIELDS["total_blocks"]),
-            "total_amount_paid": st.session_state.get("cf_total_amount_paid", DEFAULT_COMMON_FIELDS["total_amount_paid"]),
-            "buyer": st.session_state.get("cf_buyer", DEFAULT_COMMON_FIELDS["buyer"]),
-            "route": st.session_state.get("cf_route", DEFAULT_COMMON_FIELDS["route"]),
-            "start_date": str(st.session_state.get("cf_start_date", DEFAULT_COMMON_FIELDS["start_date"])),
-            "check_post": st.session_state.get("cf_check_post", DEFAULT_COMMON_FIELDS["check_post"]),
-            "crusher_unit": st.session_state.get("cf_crusher_unit", DEFAULT_COMMON_FIELDS["crusher_unit"]),
-            "mobile_no": st.session_state.get("cf_mobile_no", DEFAULT_COMMON_FIELDS["mobile_no"]),
-            "destination": st.session_state.get("cf_destination", DEFAULT_COMMON_FIELDS["destination"]),
-        })
-        st.success(f"Saved preset '{new_preset_name.strip()}'")
-        st.rerun()
 
 # ==================== TABBED COMMON PERMIT FIELDS ====================
 st.markdown("---")
@@ -915,9 +811,8 @@ saved_veh_map = load_vehicle_schedule_data()
 st.markdown("---")
 st.subheader("2. Vehicle-Wise Time, Duration & Tick Setup (All 11 Vehicles)")
 
-# Bulk Tick / Untick + Bulk Time/Duration Helper
-b_col1, b_col2, b_col3, b_col4, b_col5, b_col6 = st.columns([1.2, 1.2, 0.9, 0.9, 1.6, 1.3])
-with b_col1:
+tick_col1, tick_col2, _ = st.columns([1.3, 1.3, 4.4])
+with tick_col1:
     if st.button("☑️ Tick All", use_container_width=True):
         updated_map = load_vehicle_schedule_data()
         for idx, veh_label in enumerate(VEHICLE_OPTIONS):
@@ -932,7 +827,7 @@ with b_col1:
         except Exception:
             pass
         st.rerun()
-with b_col2:
+with tick_col2:
     if st.button("⬜ Untick All", use_container_width=True):
         updated_map = load_vehicle_schedule_data()
         for idx, veh_label in enumerate(VEHICLE_OPTIONS):
@@ -940,33 +835,6 @@ with b_col2:
             entry = dict(updated_map.get(veh_label, {}))
             entry["ticked"] = False
             updated_map[veh_label] = entry
-        st.session_state["vehicle_schedule_data"] = updated_map
-        try:
-            with open(VEHICLE_DATA_FILE, "w", encoding="utf-8") as f:
-                json.dump(updated_map, f, indent=2)
-        except Exception:
-            pass
-        st.rerun()
-with b_col3:
-    bulk_hr = st.selectbox("Bulk Hr", HOURS_LIST, index=6, key="bulk_hr_sel")
-with b_col4:
-    bulk_min = st.selectbox("Bulk Min", MINUTES_LIST, index=10, key="bulk_min_sel")
-with b_col5:
-    bulk_dur = st.selectbox("Bulk Duration", DURATION_OPTIONS, index=DEFAULT_DURATION_IDX, key="bulk_dur_sel")
-with b_col6:
-    st.write("")
-    st.write("")
-    if st.button("Apply to Selected", use_container_width=True):
-        target_set = set(st.session_state.get("selected_vehicles_to_gen", []))
-        updated_map = load_vehicle_schedule_data()
-        for idx, veh_label in enumerate(VEHICLE_OPTIONS):
-            if not target_set or veh_label in target_set:
-                st.session_state[f"veh_hr_{idx}"] = bulk_hr
-                st.session_state[f"veh_min_{idx}"] = bulk_min
-                st.session_state[f"veh_dur_{idx}"] = bulk_dur
-                entry = dict(updated_map.get(veh_label, {}))
-                entry.update({"hour": bulk_hr, "minute": bulk_min, "duration_label": bulk_dur})
-                updated_map[veh_label] = entry
         st.session_state["vehicle_schedule_data"] = updated_map
         try:
             with open(VEHICLE_DATA_FILE, "w", encoding="utf-8") as f:
