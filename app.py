@@ -300,4 +300,213 @@ if st.session_state["auth_step"] == "splash":
             st.markdown("<h1 style='text-align: center; color: #38bdf8;'>T & E</h1>", unsafe_allow_html=True)
 
         st.markdown("<div class='brand-title'>TRAIL & ERROR</div>", unsafe_allow_html=True)
-        st.markdown("<div class='brand-subtitle'>Crafted By
+        st.markdown("<div class='brand-subtitle'>Crafted By Punith Kumar N M</div>", unsafe_allow_html=True)
+
+        if st.button("🚀 Proceed to Login", use_container_width=True):
+            st.session_state["auth_step"] = "login"
+            st.rerun()
+        st.markdown("</div>", unsafe_allow_html=True)
+    st.stop()
+
+# Screen 2: Login & Operator Name Entry Screen
+elif st.session_state["auth_step"] == "login":
+    col1, col2, col3 = st.columns([1, 1.5, 1])
+    with col2:
+        st.markdown("<h2 style='text-align: center; color: #38bdf8;'>🔒 Secure Portal Login</h2>", unsafe_allow_html=True)
+        st.write("")
+
+        with st.form("login_form"):
+            operator_input = st.text_input("Your Name (Operator)")
+            password_input = st.text_input("Access Password", type="password")
+            submitted_login = st.form_submit_button("Authenticate", use_container_width=True)
+
+            if submitted_login:
+                if not operator_input.strip():
+                    st.error("⚠️ Please enter your name.")
+                elif password_input == "7505":
+                    st.session_state["operator_name"] = operator_input.strip()
+                    st.session_state["authenticated"] = True
+                    st.session_state["auth_step"] = "app"
+                    st.rerun()
+                else:
+                    st.error("❌ Incorrect password. Please try again.")
+
+        if st.button("⬅️ Back to Home"):
+            st.session_state["auth_step"] = "splash"
+            st.rerun()
+    st.stop()
+
+# ==================== MAIN APP SCREEN (SCREEN 3) ====================
+st.markdown(f"""
+    <div class='welcome-banner'>
+        <h3 style='margin:0; color: #38bdf8;'>👋 Welcome, {st.session_state["operator_name"]}!</h3>
+        <p style='margin:0; color: #cbd5e1;'>Series progress and vehicle schedule settings are saved automatically.</p>
+    </div>
+""", unsafe_allow_html=True)
+
+st.title("A5 Mineral Dispatch Permit — Batch Generator")
+
+def select_with_other(label, options, default_val):
+    choice = st.selectbox(label, options + ["Others"])
+    if choice == "Others":
+        return st.text_input(f"Custom {label}", default_val)
+    return choice
+
+# Series status & sync control
+used_barcodes_set = load_used_barcodes()
+used_barcodes_count = len([c for c in BARCODE_SERIES if c in used_barcodes_set])
+remaining_barcodes_count = len(BARCODE_SERIES) - used_barcodes_count
+next_sr_preview = get_next_n_unused_sr_nos(1)[0]
+next_bc_preview = get_next_n_unused_barcodes(1)
+next_bc_text = next_bc_preview[0] if next_bc_preview else "NONE LEFT"
+
+with st.expander("🔢 Series Sync & Backup (Set Already Generated Count / Export JSON)", expanded=False):
+    sc1, sc2, sc3 = st.columns([2, 1, 1])
+    with sc1:
+        already_done_count = st.number_input(
+            "Already Generated Count (e.g. enter 15 so next starts at #16)",
+            min_value=0,
+            max_value=len(BARCODE_SERIES),
+            value=used_barcodes_count,
+            step=1
+        )
+    with sc2:
+        st.write("")
+        st.write("")
+        if st.button("Set Used Count", use_container_width=True):
+            set_already_used_count(int(already_done_count))
+            st.success(f"Updated! Next will start from # {int(already_done_count) + 1}.")
+            st.rerun()
+    with sc3:
+        st.write("")
+        st.write("")
+        backup_payload = json.dumps({
+            "used_barcodes": sorted(load_used_barcodes()),
+            "used_sr_nos": sorted(str(x) for x in load_used_sr_nos()),
+            "vehicle_schedule_data": load_vehicle_schedule_data(),
+        }, indent=2)
+        st.download_button(
+            label="Export State (.json)",
+            data=backup_payload,
+            file_name="permit_series_and_vehicles_backup.json",
+            mime="application/json",
+            use_container_width=True
+        )
+
+top_c1, top_c2 = st.columns(2)
+with top_c1:
+    barcode_mode = st.selectbox(
+        "Barcode Source",
+        ["Auto Series (SIK62594001 - SIK62594100)", "Custom Text"]
+    )
+    if barcode_mode == "Custom Text":
+        manual_barcode = st.text_input("Custom Barcode Text (Applied to generated slips)", "MYZ117332769")
+        is_series_barcode = False
+    else:
+        manual_barcode = ""
+        is_series_barcode = True
+        st.info(f"Next Barcode: **{next_bc_text}** (Used: {used_barcodes_count} | Remaining: {remaining_barcodes_count})")
+
+with top_c2:
+    sr_no_mode = st.selectbox(
+        "Sr No Source",
+        ["Auto Series (101 to Infinity)", "Custom Text"]
+    )
+    if sr_no_mode == "Custom Text":
+        manual_sr_no = st.text_input("Custom Starting Sr No", "101")
+        is_series_sr_no = False
+    else:
+        manual_sr_no = ""
+        is_series_sr_no = True
+        st.info(f"Next Sr No: **{next_sr_preview}** (Auto-increments for each slip)")
+
+saved_veh_map = load_vehicle_schedule_data()
+
+# Selection box outside form so "Select All 11" / "Clear" can update it immediately
+st.markdown("---")
+st.subheader("Select Vehicles to Generate (Starts Empty — Click to Pick 1 up to All 11)")
+sel_col1, sel_col2, sel_col3 = st.columns([4, 1, 1])
+with sel_col1:
+    chosen_vehicles = st.multiselect(
+        "Choose Vehicles to Generate",
+        options=VEHICLE_OPTIONS,
+        default=st.session_state["selected_vehicles_to_gen"],
+        placeholder="Empty — click to select vehicles (1 to all 11)...",
+        key="vehicle_multiselect_widget"
+    )
+    st.session_state["selected_vehicles_to_gen"] = chosen_vehicles
+with sel_col2:
+    st.write("")
+    st.write("")
+    if st.button("Select All 11", use_container_width=True):
+        st.session_state["selected_vehicles_to_gen"] = list(VEHICLE_OPTIONS)
+        st.rerun()
+with sel_col3:
+    st.write("")
+    st.write("")
+    if st.button("Clear Selection", use_container_width=True):
+        st.session_state["selected_vehicles_to_gen"] = []
+        st.rerun()
+
+with st.form("batch_permit_form"):
+    st.subheader("1. Common Permit Details (Applied to Generated Slips)")
+    col1, col2 = st.columns(2)
+
+    with col1:
+        form_ap_no = st.text_input("Form AP No", "BLRNSWP54230069")
+        mdp_no = st.text_input("MDP No", "BLRNSWP5423000069")
+        lease_no = st.text_input("Lease No", "BLRNSWP54")
+        lease_name = st.text_input("Lease Name", "Sobhamma S")
+        dsc_no = st.text_input("DSC No", "/")
+
+        gst_choice = st.selectbox("GST No", GST_OPTIONS + ["Custom Text"], index=0)
+        if gst_choice == "Custom Text":
+            gst_no = st.text_input("Custom GST No", "29AAHCE2952R1ZV").strip().upper()
+        else:
+            gst_no = gst_choice
+
+        type_of_land = select_with_other("Type of Land", ["Revenue", "Patta Land", "Forest"], "Revenue")
+        taluk_district = select_with_other("Taluk/District", ["Hoskote/Bangalore Rural", "Bangalore Urban", "Devanahalli"], "Hoskote/Bangalore Rural")
+        loading_place = select_with_other("Loading Place", ["Gullahalli"], "Gullahalli")
+
+        qty_num = st.number_input("Quantity Number", value=36.0, step=0.01)
+        qty_unit = st.selectbox("Quantity Unit", ["Metric Ton (MT)", "Others"])
+        if qty_unit == "Others":
+            qty_unit_custom = st.text_input("Custom Unit", "Metric Ton (MT)")
+            quantity = f"{qty_num} {qty_unit_custom}"
+        else:
+            quantity = f"{qty_num} {qty_unit}"
+
+    with col2:
+        mdp_type = select_with_other("MDP Type", ["MT"], "MT")
+
+        purpose_choice = st.selectbox("Form AP Purpose", INDIAN_STATES_AND_UTS + ["Custom Text"], index=0)
+        if purpose_choice == "Custom Text":
+            form_ap_purpose = st.text_input("Custom Form AP Purpose", "Karnataka").strip()
+        else:
+            form_ap_purpose = purpose_choice
+
+        mineral_grade = select_with_other("Mineral / Grade", ["Murram", "Building Stone", "M-Sand"], "Murram")
+
+        volume_choice = st.selectbox("Total Volume", VOLUME_NUMBERS + ["Custom Text"], index=0)
+        if volume_choice == "Custom Text":
+            total_volume = st.text_input("Custom Total Volume Text", "0.00")
+        else:
+            total_volume = volume_choice
+
+        total_blocks = st.text_input("Total Block(s)", "0")
+
+        total_amount_paid = st.text_area(
+            "Total Amount Paid",
+            "3666.97(Royalty :3486.91, DMF: 180.06,APP: 0, AAPP: 900. 30, TCS: 36.01 ,)"
+        )
+        buyer = st.text_input("Buyer", "EM Bricks PVT LTD")
+        route = st.text_area(
+            "Route",
+            "Sy no 60, 1st Cross Road, Shree Ganesha Temple, Hunnigere, Bengaluru, Bengaluru Urban, Karnataka, 562130, 93 KM"
+        )
+
+        v_start_date = st.date_input("Start Date (All Vehicles)", datetime.date(2026, 10, 10), min_value=datetime.date(2000, 1, 1))
+        check_post = st.text_input("Check Post", "No Checkpost")
+        crusher_unit = st.text_input("Crusher Unit", "-")
+        mobile_no = st.text_input("Mobile No", "9
