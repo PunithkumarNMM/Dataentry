@@ -18,7 +18,7 @@ st.markdown("""
         color: #f8fafc;
     }
     /* Labels in bright cyan-blue against dark background */
-    .stTextInput label, .stSelectbox label, .stMultiSelect label, .stDateInput label, .stTextArea label, .stNumberInput label, div[data-testid="stForm"] label {
+    .stTextInput label, .stSelectbox label, .stMultiSelect label, .stCheckbox label, .stDateInput label, .stTextArea label, .stNumberInput label, div[data-testid="stForm"] label {
         color: #38bdf8 !important;
         font-weight: 700 !important;
         font-size: 1.0rem !important;
@@ -165,7 +165,6 @@ for _mins in range(15, 24 * 60 + 1, 15):
 DEFAULT_DURATION_IDX = DURATION_OPTIONS.index("2hrs 30 minutes") if "2hrs 30 minutes" in DURATION_OPTIONS else 10
 MINUTES_LIST = [f"{i:02d}" for i in range(60)]
 HOURS_LIST = [0] + list(range(1, 13))
-TEN_BOX_OPTIONS = ["-", "10"]
 
 def load_json_set(filepath: str, session_key: str) -> set:
     used = set()
@@ -253,7 +252,7 @@ def save_vehicle_schedule_data(configs: list):
             "minute": cfg["minute"],
             "ampm": cfg["ampm"],
             "duration_label": cfg["duration_label"],
-            "ten_box": cfg.get("ten_box", "-"),
+            "use_ten": bool(cfg.get("use_ten", False)),
         }
     st.session_state["vehicle_schedule_data"] = mapping
     try:
@@ -422,29 +421,36 @@ with top_c2:
 
 saved_veh_map = load_vehicle_schedule_data()
 
-# Selection box outside form so "Select All 11" / "Clear" can update it immediately
+# Selection box outside form so count/all/clear buttons update it immediately
 st.markdown("---")
-st.subheader("Select Vehicles to Generate (Starts Empty — Click to Pick 1 up to All 11)")
-sel_col1, sel_col2, sel_col3 = st.columns([4, 1, 1])
+st.subheader("Select Vehicles to Generate (Starts Empty — Click to Pick Specific Vehicles or Count 1–11)")
+sel_col1, sel_col2, sel_col3, sel_col4 = st.columns([3.5, 1.2, 1.0, 1.0])
 with sel_col1:
     chosen_vehicles = st.multiselect(
-        "Choose Vehicles to Generate",
+        "Select Vehicle Numbers to Generate",
         options=VEHICLE_OPTIONS,
         default=st.session_state["selected_vehicles_to_gen"],
-        placeholder="Empty — click to select vehicles (1 to all 11)...",
+        placeholder="Empty — click to select vehicles (e.g. 5, 6, 11, or any specific ones)...",
         key="vehicle_multiselect_widget"
     )
     st.session_state["selected_vehicles_to_gen"] = chosen_vehicles
 with sel_col2:
-    st.write("")
-    st.write("")
-    if st.button("Select All 11", use_container_width=True):
-        st.session_state["selected_vehicles_to_gen"] = list(VEHICLE_OPTIONS)
-        st.rerun()
+    pick_count_n = st.selectbox(
+        "Count (1–11)",
+        list(range(1, len(VEHICLE_OPTIONS) + 1)),
+        index=len(VEHICLE_OPTIONS) - 1,
+        key="quick_pick_count_n"
+    )
 with sel_col3:
     st.write("")
     st.write("")
-    if st.button("Clear Selection", use_container_width=True):
+    if st.button(f"Pick {pick_count_n}", use_container_width=True):
+        st.session_state["selected_vehicles_to_gen"] = list(VEHICLE_OPTIONS[:pick_count_n])
+        st.rerun()
+with sel_col4:
+    st.write("")
+    st.write("")
+    if st.button("Clear", use_container_width=True):
         st.session_state["selected_vehicles_to_gen"] = []
         st.rerun()
 
@@ -514,7 +520,7 @@ with st.form("batch_permit_form"):
         copy_type = "Leaseholder Copy"
 
     st.markdown("---")
-    st.subheader("2. Vehicle-Wise Time, Duration & '10' Box Setup (All 11 Vehicles)")
+    st.subheader("2. Vehicle-Wise Time, Duration & '10' Tick Box Setup (All 11 Vehicles)")
 
     vehicle_configs = []
     for idx, veh_label in enumerate(VEHICLE_OPTIONS):
@@ -527,8 +533,7 @@ with st.form("batch_permit_form"):
         def_ap_idx = ["AM", "PM"].index(def_ap) if def_ap in ["AM", "PM"] else 0
         def_dur = v_saved.get("duration_label", DURATION_OPTIONS[DEFAULT_DURATION_IDX])
         def_dur_idx = DURATION_OPTIONS.index(def_dur) if def_dur in DURATION_OPTIONS else DEFAULT_DURATION_IDX
-        def_ten = v_saved.get("ten_box", "-")
-        def_ten_idx = TEN_BOX_OPTIONS.index(def_ten) if def_ten in TEN_BOX_OPTIONS else 0
+        def_use_ten = bool(v_saved.get("use_ten", False))
 
         vc1, vc2, vc3, vc4, vc5, vc6 = st.columns([2.2, 0.9, 0.9, 1.0, 1.7, 0.9])
         with vc1:
@@ -542,7 +547,9 @@ with st.form("batch_permit_form"):
         with vc5:
             v_dur = st.selectbox("Validity Duration", DURATION_OPTIONS, index=def_dur_idx, key=f"veh_dur_{idx}")
         with vc6:
-            v_ten = st.selectbox("10 Box", TEN_BOX_OPTIONS, index=def_ten_idx, key=f"veh_ten_{idx}")
+            st.write("")
+            st.write("")
+            v_use_ten = st.checkbox("10", value=def_use_ten, key=f"veh_ten_chk_{idx}")
 
         vehicle_configs.append({
             "vehicle_no": veh_label,
@@ -550,7 +557,7 @@ with st.form("batch_permit_form"):
             "minute": v_min,
             "ampm": v_ampm,
             "duration_label": v_dur,
-            "ten_box": v_ten,
+            "use_ten": v_use_ten,
         })
 
     submitted = st.form_submit_button("Generate & Save Selected Slips", use_container_width=True)
@@ -560,7 +567,7 @@ if submitted:
 
     active_selection = st.session_state.get("selected_vehicles_to_gen", [])
     if not active_selection:
-        st.warning("Selection box is empty. Please select at least 1 vehicle (or click 'Select All 11') before generating.")
+        st.warning("Selection box is empty. Please select the vehicle(s) you want (or pick a count like 5, 6, or 11) before generating.")
         st.stop()
 
     # Preserve canonical order from VEHICLE_OPTIONS
@@ -610,10 +617,10 @@ if submitted:
             start_hour = cfg["hour"]
             start_min = cfg["minute"]
             start_ampm = cfg["ampm"]
-            selected_duration_label = "10" if cfg.get("ten_box") == "10" else cfg["duration_label"]
+            selected_duration_label = "10" if cfg.get("use_ten") else cfg["duration_label"]
             selected_total_minutes = (
                 10
-                if cfg.get("ten_box") == "10"
+                if cfg.get("use_ten")
                 else TOTAL_MINUTES_LIST[DURATION_OPTIONS.index(cfg["duration_label"])]
             )
 
