@@ -486,6 +486,7 @@ def save_vehicle_schedule_data(configs: list):
             "minute": cfg["minute"],
             "ampm": cfg["ampm"],
             "duration_label": cfg["duration_label"],
+            "ticked": bool(cfg.get("ticked", False)),
         }
     st.session_state["vehicle_schedule_data"] = mapping
     try:
@@ -654,30 +655,103 @@ with top_c2:
 
 saved_veh_map = load_vehicle_schedule_data()
 
-# Vehicle selection box with Select All & Clear placed right below it
+# Bulk Tick / Untick buttons across all 11 vehicle rows
 st.markdown("---")
-st.subheader("Select Vehicles to Generate")
+st.subheader("1. Vehicle-Wise Time, Duration & Tick Option (All 11 Vehicles)")
+tick_col1, tick_col2, _ = st.columns([1.3, 1.3, 4.4])
+with tick_col1:
+    if st.button("☑️ Tick All Vehicles", use_container_width=True):
+        updated_map = load_vehicle_schedule_data()
+        for idx, veh_label in enumerate(VEHICLE_OPTIONS):
+            st.session_state[f"veh_tick_chk_{idx}"] = True
+            entry = dict(updated_map.get(veh_label, {}))
+            entry["ticked"] = True
+            updated_map[veh_label] = entry
+        st.session_state["vehicle_schedule_data"] = updated_map
+        try:
+            with open(VEHICLE_DATA_FILE, "w", encoding="utf-8") as f:
+                json.dump(updated_map, f, indent=2)
+        except Exception:
+            pass
+        st.rerun()
+with tick_col2:
+    if st.button("⬜ Untick All Vehicles", use_container_width=True):
+        updated_map = load_vehicle_schedule_data()
+        for idx, veh_label in enumerate(VEHICLE_OPTIONS):
+            st.session_state[f"veh_tick_chk_{idx}"] = False
+            entry = dict(updated_map.get(veh_label, {}))
+            entry["ticked"] = False
+            updated_map[veh_label] = entry
+        st.session_state["vehicle_schedule_data"] = updated_map
+        try:
+            with open(VEHICLE_DATA_FILE, "w", encoding="utf-8") as f:
+                json.dump(updated_map, f, indent=2)
+        except Exception:
+            pass
+        st.rerun()
+
+vehicle_configs = []
+for idx, veh_label in enumerate(VEHICLE_OPTIONS):
+    v_saved = saved_veh_map.get(veh_label, {})
+    def_hr = v_saved.get("hour", 6)
+    def_hr_idx = HOURS_LIST.index(def_hr) if def_hr in HOURS_LIST else 6
+    def_min = v_saved.get("minute", "10")
+    def_min_idx = MINUTES_LIST.index(def_min) if def_min in MINUTES_LIST else 10
+    def_ap = v_saved.get("ampm", "AM")
+    def_ap_idx = ["AM", "PM"].index(def_ap) if def_ap in ["AM", "PM"] else 0
+    def_dur = v_saved.get("duration_label", DURATION_OPTIONS[DEFAULT_DURATION_IDX])
+    def_dur_idx = DURATION_OPTIONS.index(def_dur) if def_dur in DURATION_OPTIONS else DEFAULT_DURATION_IDX
+    def_tick = bool(v_saved.get("ticked", False))
+
+    vc1, vc2, vc3, vc4, vc5, vc6 = st.columns([2.2, 0.9, 0.9, 1.0, 1.7, 0.9])
+    with vc1:
+        st.markdown(f"<div class='vehicle-badge'>#{idx + 1} &nbsp; {veh_label}</div>", unsafe_allow_html=True)
+    with vc2:
+        v_hour = st.selectbox("Hour", HOURS_LIST, index=def_hr_idx, key=f"veh_hr_{idx}")
+    with vc3:
+        v_min = st.selectbox("Minute", MINUTES_LIST, index=def_min_idx, key=f"veh_min_{idx}")
+    with vc4:
+        v_ampm = st.selectbox("AM/PM", ["AM", "PM"], index=def_ap_idx, key=f"veh_ap_{idx}")
+    with vc5:
+        v_dur = st.selectbox("Validity Duration", DURATION_OPTIONS, index=def_dur_idx, key=f"veh_dur_{idx}")
+    with vc6:
+        st.write("")
+        st.write("")
+        v_tick = st.checkbox("Tick", value=def_tick, key=f"veh_tick_chk_{idx}")
+
+    vehicle_configs.append({
+        "vehicle_no": veh_label,
+        "hour": v_hour,
+        "minute": v_min,
+        "ampm": v_ampm,
+        "duration_label": v_dur,
+        "ticked": v_tick,
+    })
+
+# Select Vehicle to Generate placed after the vehicle rows
+st.markdown("---")
+st.subheader("2. Select Vehicle to Generate")
 chosen_vehicles = st.multiselect(
-    "Vehicle Numbers",
+    "Select Vehicle to Generate",
     options=VEHICLE_OPTIONS,
     default=st.session_state["selected_vehicles_to_gen"],
-    placeholder="Click to select vehicle numbers...",
+    placeholder="Empty — click to select vehicle number(s) to generate...",
     key="vehicle_multiselect_widget"
 )
 st.session_state["selected_vehicles_to_gen"] = chosen_vehicles
 
-act_col1, act_col2, _ = st.columns([1.2, 1.2, 4.6])
-with act_col1:
+sel_btn1, sel_btn2, _ = st.columns([1.2, 1.2, 4.6])
+with sel_btn1:
     if st.button("Select All", use_container_width=True):
         st.session_state["selected_vehicles_to_gen"] = list(VEHICLE_OPTIONS)
         st.rerun()
-with act_col2:
+with sel_btn2:
     if st.button("Clear", use_container_width=True):
         st.session_state["selected_vehicles_to_gen"] = []
         st.rerun()
 
 with st.form("batch_permit_form"):
-    st.subheader("1. Common Permit Details (Applied to Generated Slips)")
+    st.subheader("3. Common Permit Details (Applied to Generated Slips)")
     col1, col2 = st.columns(2)
 
     with col1:
@@ -741,41 +815,6 @@ with st.form("batch_permit_form"):
         destination = st.text_area("Destination", "Hunnigere, Bengaluru, Bengaluru Urban, Karnataka, (KA) – 562130 93 Km")
         copy_type = "Leaseholder Copy"
 
-    st.markdown("---")
-    st.subheader("2. Vehicle-Wise Time & Duration Setup (All 11 Vehicles)")
-
-    vehicle_configs = []
-    for idx, veh_label in enumerate(VEHICLE_OPTIONS):
-        v_saved = saved_veh_map.get(veh_label, {})
-        def_hr = v_saved.get("hour", 6)
-        def_hr_idx = HOURS_LIST.index(def_hr) if def_hr in HOURS_LIST else 6
-        def_min = v_saved.get("minute", "10")
-        def_min_idx = MINUTES_LIST.index(def_min) if def_min in MINUTES_LIST else 10
-        def_ap = v_saved.get("ampm", "AM")
-        def_ap_idx = ["AM", "PM"].index(def_ap) if def_ap in ["AM", "PM"] else 0
-        def_dur = v_saved.get("duration_label", DURATION_OPTIONS[DEFAULT_DURATION_IDX])
-        def_dur_idx = DURATION_OPTIONS.index(def_dur) if def_dur in DURATION_OPTIONS else DEFAULT_DURATION_IDX
-
-        vc1, vc2, vc3, vc4, vc5 = st.columns([2.2, 1.0, 1.0, 1.0, 1.8])
-        with vc1:
-            st.markdown(f"<div class='vehicle-badge'>#{idx + 1} &nbsp; {veh_label}</div>", unsafe_allow_html=True)
-        with vc2:
-            v_hour = st.selectbox("Hour", HOURS_LIST, index=def_hr_idx, key=f"veh_hr_{idx}")
-        with vc3:
-            v_min = st.selectbox("Minute", MINUTES_LIST, index=def_min_idx, key=f"veh_min_{idx}")
-        with vc4:
-            v_ampm = st.selectbox("AM/PM", ["AM", "PM"], index=def_ap_idx, key=f"veh_ap_{idx}")
-        with vc5:
-            v_dur = st.selectbox("Validity Duration", DURATION_OPTIONS, index=def_dur_idx, key=f"veh_dur_{idx}")
-
-        vehicle_configs.append({
-            "vehicle_no": veh_label,
-            "hour": v_hour,
-            "minute": v_min,
-            "ampm": v_ampm,
-            "duration_label": v_dur,
-        })
-
     submitted = st.form_submit_button("Generate & Save Selected Slips", use_container_width=True)
 
 if submitted:
@@ -783,7 +822,7 @@ if submitted:
 
     active_selection = st.session_state.get("selected_vehicles_to_gen", [])
     if not active_selection:
-        st.warning("Selection box is empty. Please select vehicle(s) or click 'Select All' before generating.")
+        st.warning("No vehicle selected in 'Select Vehicle to Generate'. Please select vehicle(s) or click 'Select All' before generating.")
         st.stop()
 
     # Preserve canonical order from VEHICLE_OPTIONS
@@ -928,6 +967,7 @@ if submitted:
                 "Barcode": barcode,
                 "Start Time": start_time_str,
                 "Duration": selected_duration_label,
+                "Ticked": "Yes" if cfg.get("ticked") else "No",
             })
 
     zip_buffer.seek(0)
